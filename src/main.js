@@ -10,6 +10,7 @@ import { VIEWS, applyView, refToWorld } from './views.js';
 import { cameraAt, TOTAL, SHOTS } from './timeline.js';
 
 const qs = new URLSearchParams(location.search);
+const headset = /PicoBrowser|Quest|OculusBrowser/i.test(navigator.userAgent) && !qs.has('capture');
 const W = +qs.get('w') || window.innerWidth;
 const H = +qs.get('h') || window.innerHeight;
 const CAPTURE = qs.has('capture');
@@ -73,14 +74,14 @@ async function init() {
     const { createVillageLights } = await import('./lights.js');
     modules.village = createVillageLights(shared, terrain, renderer, scene);
   } catch (e) { console.warn('lights', e); }
-  if (!qs.has('noclouds')) try {
+  if (!headset && !qs.has('noclouds')) try {
     const { Clouds } = await import('./clouds.js');
     modules.clouds = await Clouds.create(renderer, shared, post, W, H, CAPTURE ? 1 : 0.5);
   } catch (e) { console.warn('clouds', e); }
   // MATTE: camera-projected reference background (src/matte.js): '&nomatte' off (render path as before),
   // '&mattew' outputs its weight as grey. Captures start with it off until setView / setMatte selects a projector.
   // It needs the reference backgrounds in data/matte (baked from ref/, neither is in the public repo): skipped without.
-  const hasMatte = !qs.has('nomatte') && await fetch('data/matte/force.json')
+  const hasMatte = !headset && !qs.has('nomatte') && await fetch('data/matte/force.json')
     .then(r => r.ok && /json/.test(r.headers.get('content-type') || '')).catch(() => false);
   if (hasMatte) try {
     const { Matte } = await import('./matte.js');
@@ -246,6 +247,7 @@ if (!CAPTURE) {
   };
   modules.ready.then(() => {
     vr = lookout(THREE, renderer, scene, camera, {
+      resolution: .50,
       title: '云上环廊|Above the clouds', sides: 24, colors: ['#172537', '#9ecbe1', '#ffead5'],
     icon: 'M-40 0 A40 14 0 1 0 40 0 A40 14 0 1 0 -40 0 M-26 0 A26 7 0 1 0 26 0 A26 7 0 1 0 -26 0 M-28 23 Q-14 17 0 23 T28 23',
     }, 11, i => {

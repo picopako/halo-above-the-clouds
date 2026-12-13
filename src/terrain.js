@@ -10,7 +10,9 @@ import { VIEWS, refToWorld } from './views.js';
 export const LAMPS_MAX = 24;
 const GEODBG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('geodbg');
 // '&nofar': the pre-round-8 far field (L0 at 312 m, L1's outer band blended into it) for A/B comparisons
-const NOFAR = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nofar');
+const headset = typeof navigator !== 'undefined' && /PicoBrowser|Quest|OculusBrowser/i.test(navigator.userAgent)
+  && typeof location !== 'undefined' && !new URLSearchParams(location.search).has('capture');
+const NOFAR = headset || typeof location !== 'undefined' && new URLSearchParams(location.search).has('nofar');
 // '&farr7': the round-8 geometry with the pre-round-8 far shading (glsl/far.js FAR_R7)
 const FARR7 = typeof location !== 'undefined' && new URLSearchParams(location.search).has('farr7');
 // '&nosum': L1 without the pass-2 summit / crest pass (tools/farsummit.mjs, meta.SUMMIT) for A/B comparisons
@@ -336,12 +338,15 @@ export async function createTerrain(shared) {
     const inner = all[li + 1] ? lvGrid(all[li + 1]) : null;
     const ix0 = inner ? inner.x0 - 1e-3 : 0, ix1 = inner ? inner.x0 + (inner.nx - 1) * inner.step + 1e-3 : 0;
     const iz0 = inner ? inner.z0 - 1e-3 : 0, iz1 = inner ? inner.z0 + (inner.nz - 1) * inner.step + 1e-3 : 0;
-    const idx = new Uint32Array((g - 1) * (gzN - 1) * 6);
+    // Keep the original elevation samples for placement, but draw fewer cells per eye.
+    const stride = headset ? (LI < 3 ? 8 : LI === 3 ? 4 : 2) : 1;
+    const idx = new Uint32Array(Math.ceil((g - 1) / stride) * Math.ceil((gzN - 1) / stride) * 6);
     let ni = 0;
-    for (let j = 0; j < gzN - 1; j++) for (let i = 0; i < g - 1; i++) {
-      const x0 = gx0 + i * step, x1 = x0 + step, z0 = gz0 + j * step, z1 = z0 + step;
+    for (let j = 0; j < gzN - 1; j += stride) for (let i = 0; i < g - 1; i += stride) {
+      const dx = Math.min(stride, g - 1 - i), dz = Math.min(stride, gzN - 1 - j);
+      const x0 = gx0 + i * step, x1 = x0 + dx * step, z0 = gz0 + j * step, z1 = z0 + dz * step;
       if (inner && x0 >= ix0 && x1 <= ix1 && z0 >= iz0 && z1 <= iz1) continue;
-      const a = j * g + i, b = a + 1, c = a + g, d = c + 1;
+      const a = j * g + i, b = a + dx, c = a + g * dz, d = c + dx;
       idx[ni++] = a; idx[ni++] = c; idx[ni++] = b; idx[ni++] = b; idx[ni++] = c; idx[ni++] = d;
     }
     const geo = new THREE.BufferGeometry();
