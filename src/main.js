@@ -1,3 +1,4 @@
+import { lookout } from './pico.mjs';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { sunDirection, DECK_Y, RING } from './config.js';
@@ -227,15 +228,33 @@ if (!CAPTURE) {
     if (e.key === 'v' || e.key === 'V') { film = film === null ? performance.now() / 1000 : null; }
     if (e.key === 'p') console.log(JSON.stringify({ pos: camera.position.toArray().map(v => +v.toFixed(2)), tgt: controls.target.toArray().map(v => +v.toFixed(2)), fov: camera.fov }));
   });
-  const loop = () => {
-    requestAnimationFrame(loop);
+  let vr;
+  const loop = (time, frame) => {
+    if (vr.active) {
+      if (!vr.begin(time, frame)) return;
+      shared.uniforms.uTime.value = time / 1000;
+      camera.updateMatrixWorld();
+      modules.village?.update(camera, time / 1000);
+      vr.draw();
+      return;
+    }
     const now = performance.now(); const dt = now - last; last = now; acc += dt; frames++;
     if (acc > 500) { if (hud) hud.textContent = `${(1000 * frames / acc).toFixed(1)} fps`; acc = 0; frames = 0; }
     if (film !== null) { if (film === 0) film = now / 1000; const ft = (now / 1000 - film) % TOTAL; setTimelineCamera(ft); if (hud) hud.dataset.shot = cameraAt(ft).shot; }
     else controls.update();
     render(now / 1000);
   };
-  modules.ready.then(loop);
+  modules.ready.then(() => {
+    vr = lookout(THREE, renderer, scene, camera, {
+      title: '云上环廊|Above the clouds', sides: 24, colors: ['#172537', '#9ecbe1', '#ffead5'],
+    icon: 'M-40 0 A40 14 0 1 0 40 0 A40 14 0 1 0 -40 0 M-26 0 A26 7 0 1 0 26 0 A26 7 0 1 0 -26 0 M-28 23 Q-14 17 0 23 T28 23',
+    }, 11, i => {
+      film = null;
+      modules.setView(i + 1);
+      modules.setMatte(0);
+    }, 4);
+    renderer.setAnimationLoop(loop);
+  });
   window.addEventListener('resize', () => {
     if (qs.get('w')) return;
     const w = window.innerWidth, h = window.innerHeight;
