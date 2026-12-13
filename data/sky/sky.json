@@ -1,0 +1,70 @@
+{
+ "src": "belfast_sunset_puresky_8k.hdr",
+ "license": "CC0 (Poly Haven: Greg Zaal / Jarod Guest; Dario Barresi)",
+ "w": 8192,
+ "h": 2276,
+ "elTop": 90,
+ "elBot": -10,
+ "lmin": -6.14191,
+ "lrange": 6.11215,
+ "sunAz": 209,
+ "delta": 3.5,
+ "gd": 0.75,
+ "gb": 1.25,
+ "chroma": 1,
+ "chHi": 0.45,
+ "gbHi": 0.5,
+ "lowMask": [
+  3,
+  9
+ ],
+ "haze": [
+  0.85,
+  4.5,
+  1.12
+ ],
+ "band": 0.6,
+ "clarity": [
+  0.2,
+  30,
+  0,
+  7,
+  0.5,
+  110
+ ],
+ "up": [
+  1,
+  1.1,
+  1
+ ],
+ "src2": "cedar_bridge_sunset_1_8k.hdr",
+ "src2Sector": {
+  "azOff": -45,
+  "mirror": 1,
+  "disp": [
+   18,
+   2.5
+  ],
+  "rim": 0.3,
+  "t2": [
+   18,
+   55,
+   125,
+   160
+  ],
+  "el2": [
+   6.5,
+   10
+  ],
+  "zen": [
+   0,
+   40,
+   62
+  ],
+  "gd2": 0.6,
+  "gb2": 0.35
+ },
+ "streaks": 4,
+ "sunU": 0.6048,
+ "sunEl": 2.087
+}

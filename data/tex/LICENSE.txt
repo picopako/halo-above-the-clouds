@@ -1,0 +1,2 @@
+Textures in this folder are CC0 (public domain) from Poly Haven (https://polyhaven.com), 2k JPG maps:
+diff (albedo), nor (OpenGL normal), rough, ao, disp. No attribution required.
